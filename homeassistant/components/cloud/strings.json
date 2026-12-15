@@ -4,6 +4,11 @@
       "cloud_ai": {
         "name": "Home Assistant Link AI"
       }
+    },
+    "binary_sensor": {
+      "remote_ui": {
+        "name": "Remote UI"
+      }
     }
   },
   "exceptions": {

@@ -39,6 +39,7 @@ async def test_remote_connection_sensor(
     state = hass.states.get(entity_id)
     assert state is not None
     assert state.state == "unavailable"
+    assert state.attributes["friendly_name"] == "Remote UI"
 
     cloud.remote.is_connected = False
     cloud.remote.certificate = object()

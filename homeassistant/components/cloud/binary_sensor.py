@@ -34,7 +34,8 @@ async def async_setup_entry(
 class CloudRemoteBinary(BinarySensorEntity):
     """Representation of an Cloud Remote UI Connection binary sensor."""
 
-    _attr_name = "Remote UI"
+    _attr_has_entity_name = True
+    _attr_translation_key = "remote_ui"
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_should_poll = False
     # Legacy format, kept as migrating existing unique IDs is not worth the risk
