@@ -253,6 +253,20 @@
         "name": "Unadopt device"
       }
     },
+    "camera": {
+      "high_resolution_channel": {
+        "name": "High resolution channel"
+      },
+      "low_resolution_channel": {
+        "name": "Low resolution channel"
+      },
+      "medium_resolution_channel": {
+        "name": "Medium resolution channel"
+      },
+      "package_camera": {
+        "name": "Package Camera"
+      }
+    },
     "event": {
       "alarm": {
         "name": "Alarm",

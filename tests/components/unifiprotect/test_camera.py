@@ -26,7 +26,6 @@ from homeassistant.components.camera import (
     get_camera_from_entity_id,
 )
 from homeassistant.components.unifiprotect.const import CONF_DISABLE_RTSP, DOMAIN
-from homeassistant.components.unifiprotect.utils import get_camera_base_name
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import CONF_VERIFY_SSL, STATE_UNAVAILABLE, Platform, TargetKey
 from homeassistant.core import HomeAssistant
@@ -55,13 +54,20 @@ from .utils import (
 HIGH_STREAM_SOURCE = "rtsps://127.0.0.1:7441/test_high_alias"
 MEDIUM_STREAM_SOURCE = "rtsps://127.0.0.1:7441/test_medium_alias"
 PACKAGE_STREAM_SOURCE = "rtsps://127.0.0.1:7441/test_package_alias"
+# English entity names (and so entity IDs) from before the translation keys
+_CHANNEL_NAMES = {
+    ChannelQuality.HIGH: "High resolution channel",
+    ChannelQuality.MEDIUM: "Medium resolution channel",
+    ChannelQuality.LOW: "Low resolution channel",
+    ChannelQuality.PACKAGE: "Package Camera",
+}
 
 
 def _channel_entity_id(camera_obj: ProtectCamera, channel_id: int) -> str:
     """Return the entity_id for a camera channel."""
     quality = quality_for_channel_id(channel_id)
     assert quality is not None
-    base_name = get_camera_base_name(quality)
+    base_name = _CHANNEL_NAMES[quality]
     return f"camera.{camera_obj.name}_{base_name}".replace(" ", "_").lower()
 
 
@@ -97,6 +103,12 @@ async def test_basic_setup(
     assert_entity_counts(hass, Platform.CAMERA, 3, 1)
 
     high_id = _assert_entity(hass, camera_all, 0, enabled=True)
+    state = hass.states.get(high_id)
+    assert state
+    assert (
+        state.attributes["friendly_name"]
+        == f"{camera_all.name} High resolution channel"
+    )
     assert await async_get_stream_source(hass, high_id) == HIGH_STREAM_SOURCE
     assert get_camera_from_entity_id(hass, high_id).stream_options == {
         CONF_VERIFY_SSL: False
@@ -221,6 +233,9 @@ async def test_package_camera_image(
 
     package_id = _channel_entity_id(doorbell, 3)
     await enable_entity(hass, ufp.entry.entry_id, package_id)
+    state = hass.states.get(package_id)
+    assert state
+    assert state.attributes["friendly_name"] == f"{doorbell.name} Package Camera"
     ufp.api.get_public_api_camera_snapshot = AsyncMock()
     await async_get_image(hass, package_id)
     ufp.api.get_public_api_camera_snapshot.assert_called_once()

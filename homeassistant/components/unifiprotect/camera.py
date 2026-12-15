@@ -34,7 +34,7 @@ from .const import (
 )
 from .data import ProtectData, ProtectDeviceType, UFPConfigEntry
 from .entity import ProtectDeviceEntity
-from .utils import async_ufp_instance_command, get_camera_base_name
+from .utils import async_ufp_instance_command, get_camera_translation_key
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -285,7 +285,9 @@ class ProtectCamera(ProtectDeviceEntity, Camera):
         # the public device in public-only, so it always has a mac to key on.
         super().__init__(data, private or public)
         self._attr_unique_id = f"{self.device.mac}_{self._channel_id}"
-        self._attr_name = get_camera_base_name(quality)
+        # the base sets the name to None (device name only); use the translation
+        del self._attr_name
+        self._attr_translation_key = get_camera_translation_key(quality)
         # only the default (first active) quality channel is enabled by default
         self._attr_entity_registry_enabled_default = is_default
         # RTSPS uses a self-signed certificate on the console IP

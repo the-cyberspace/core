@@ -182,12 +182,12 @@ def _async_create_full_client(
 
 
 @callback
-def get_camera_base_name(quality: ChannelQuality) -> str:
-    """Get base name for a camera's RTSPS quality channel."""
+def get_camera_translation_key(quality: ChannelQuality) -> str:
+    """Get the translation key for a camera's RTSPS quality channel."""
 
     if quality is ChannelQuality.PACKAGE:
-        return "Package Camera"
-    return f"{quality.value.title()} resolution channel"
+        return "package_camera"
+    return f"{quality.value}_resolution_channel"
 
 
 def async_ufp_instance_command[_EntityT, **_P](
