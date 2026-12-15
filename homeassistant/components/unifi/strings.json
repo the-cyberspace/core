@@ -259,6 +259,9 @@
     "action_request_failed": {
       "message": "Failed to send action request to UniFi Network"
     },
+    "port_power_cycle_poe_disabled": {
+      "message": "Unable to power cycle the port: PoE is disabled on this port"
+    },
     "reconnect_client_device_not_found": {
       "message": "Unable to reconnect client: device not found"
     },

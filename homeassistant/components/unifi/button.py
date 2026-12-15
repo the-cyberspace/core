@@ -6,7 +6,7 @@ Support for restarting UniFi devices.
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 import secrets
-from typing import TYPE_CHECKING, Any, override
+from typing import Any, override
 
 import aiounifi
 from aiounifi.interfaces.api_handlers import APIHandler, ItemEvent
@@ -29,7 +29,7 @@ from homeassistant.components.button import (
 )
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import UnifiConfigEntry
@@ -46,18 +46,7 @@ from .entity import (
     async_wlan_device_info_fn,
 )
 
-if TYPE_CHECKING:
-    from .hub import UnifiHub
-
 PARALLEL_UPDATES = 1
-
-
-@callback
-def async_port_power_cycle_available_fn(hub: UnifiHub, obj_id: str) -> bool:
-    """Check if port allows power cycle action."""
-    if not async_device_available_fn(hub, obj_id):
-        return False
-    return bool(hub.api.ports[obj_id].poe_enable)
 
 
 async def async_restart_device_control_fn(
@@ -70,7 +59,12 @@ async def async_restart_device_control_fn(
 async def async_power_cycle_port_control_fn(
     api: aiounifi.Controller, obj_id: str
 ) -> None:
-    """Restart device."""
+    """Power cycle PoE port."""
+    if not api.ports[obj_id].poe_enable:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="port_power_cycle_poe_disabled",
+        )
     mac, _, index = obj_id.partition("_")
     await api.request(DevicePowerCyclePortRequest.create(mac, int(index)))
 
@@ -112,7 +106,7 @@ ENTITY_DESCRIPTIONS: tuple[UnifiButtonEntityDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         device_class=ButtonDeviceClass.RESTART,
         api_handler_fn=lambda api: api.ports,
-        available_fn=async_port_power_cycle_available_fn,
+        available_fn=async_device_available_fn,
         control_fn=async_power_cycle_port_control_fn,
         device_info_fn=async_port_device_info_fn,
         object_fn=lambda api, obj_id: api.ports[obj_id],

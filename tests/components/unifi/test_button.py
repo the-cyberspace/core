@@ -26,7 +26,7 @@ from homeassistant.const import (
     Platform,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_registry import RegistryEntryDisabler
 from homeassistant.util import dt as dt_util
@@ -317,26 +317,38 @@ async def test_wlan_button_entities(
 
 @pytest.mark.parametrize("device_payload", [DEVICE_POWER_CYCLE_POE])
 @pytest.mark.usefixtures("config_entry_setup")
-async def test_power_cycle_availability(
+async def test_power_cycle_poe_disabled(
     hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
     mock_websocket_message: WebsocketMessageMock,
     device_payload: dict[str, Any],
 ) -> None:
-    """Verify that disabling PoE marks entity as unavailable."""
+    """Verify the power cycle button stays available but refuses to act without PoE."""
     entity_id = "button.switch_port_1_power_cycle"
 
     assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
 
     # PoE disabled
-
     device_1 = deepcopy(device_payload[0])
     device_1["port_table"][0]["poe_enable"] = False
     mock_websocket_message(message=MessageKey.DEVICE, data=device_1)
     await hass.async_block_till_done()
 
-    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+    assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
 
-    # PoE enabled
+    aioclient_mock.clear_requests()
+    with pytest.raises(ServiceValidationError) as exc_info:
+        await hass.services.async_call(
+            BUTTON_DOMAIN,
+            "press",
+            {"entity_id": entity_id},
+            blocking=True,
+        )
+    assert exc_info.value.translation_domain == DOMAIN
+    assert exc_info.value.translation_key == "port_power_cycle_poe_disabled"
+    assert aioclient_mock.call_count == 0
+
+    # PoE enabled again
     device_1 = deepcopy(device_payload[0])
     device_1["port_table"][0]["poe_enable"] = True
     mock_websocket_message(message=MessageKey.DEVICE, data=device_1)
